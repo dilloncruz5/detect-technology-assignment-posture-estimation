@@ -26,11 +26,10 @@ import pandas as pd
 from ultralytics import YOLO
 
 VIDEO_IN = Path("videos/input_video.mp4")
-if not VIDEO_IN.exists():      # the repo ships the original .webm only
-    VIDEO_IN = Path("videos/input_video_original.webm")
 OUT_DIR = Path("outputs")
 MODEL_NAME = "yolov8m-pose.pt"
 CONF_PERSON = 0.25      # minimum person-detection confidence
+MIN_PERSON_PX = 80      # people shorter than this (in pixels) may be Unknown
 KP_VISIBLE = 0.35       # a keypoint below this confidence is treated as "not visible"
 
 CLASSES = ["Standing", "Sitting", "Lying down", "Bending", "Squatting"]
@@ -75,9 +74,19 @@ def mid(kp, i, j):
 def classify_posture(kp, box):
     """kp: (17,3) array of x, y, confidence.  box: x1, y1, x2, y2.
     Returns (label, confidence, scores_dict, features_dict)."""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    # The assignment allows Unknown ONLY for people shorter than ~80 px or more than half hidden.
+    # "More than half hidden" is approximated as: fewer than half of the 8 key landmarks visible.
+    landmarks = [L_SH, R_SH, L_HIP, R_HIP, L_KNEE, R_KNEE, L_ANK, R_ANK]
+    if bh < MIN_PERSON_PX or np.mean([visible(kp, i) for i in landmarks]) < 0.5:
+        return "Unknown", 0.0, {}, {}
+
     shoulders, hips = mid(kp, L_SH, R_SH), mid(kp, L_HIP, R_HIP)
     if shoulders is None or hips is None:
-        return "Unknown", 0.0, {}, {}          # cannot measure the torso at all
+        # Torso not measurable although half the body is visible: fall back to the box shape only.
+        # This is a weak guess, so the confidence is capped low.
+        guess = "Lying down" if bw / (bh + 1e-9) > 1.1 else "Standing"
+        return guess, 0.25, {}, {}
 
     torso_len = np.linalg.norm(shoulders - hips) + 1e-9
     dx, dy = shoulders[0] - hips[0], shoulders[1] - hips[1]
@@ -87,7 +96,6 @@ def classify_posture(kp, box):
     if dy > 0.3 * torso_len:
         torso_angle = max(torso_angle, 80.0)
 
-    bw, bh = box[2] - box[0], box[3] - box[1]
     aspect = bw / (bh + 1e-9)                   # >1 means wider than tall
 
     # ---- leg measurements, averaged over the legs we can see ----
@@ -163,8 +171,6 @@ def classify_posture(kp, box):
     # ---- pick the winner ----
     ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
     (best, best_s), (_, second_s) = ranked[0], ranked[1]
-    if best_s < 0.30:
-        return "Unknown", 0.0, scores, f
 
     # ---- heuristic confidence (NOT a calibrated probability) ----
     used = [L_SH, R_SH, L_HIP, R_HIP, L_KNEE, R_KNEE, L_ANK, R_ANK]

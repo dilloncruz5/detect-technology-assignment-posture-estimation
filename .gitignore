@@ -6,3 +6,4 @@ accident_cache/
 videos/input_video.mp4
 outputs/*.mp4
 outputs/annotate.html
+outputs/check_missed.html

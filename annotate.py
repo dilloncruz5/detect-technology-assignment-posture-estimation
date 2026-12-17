@@ -9,7 +9,8 @@ detector (outputs/predictions.csv), and writes:
 The tool does NOT show the model's predicted posture, so labels are made by a human
 looking at the picture, not copied from the model.
 
-Usage:  python annotate.py
+Usage:  python annotate.py            (posture labelling tool)
+        python annotate.py --missed   (missed-person check tool)
 """
 import base64
 import json
@@ -59,6 +60,9 @@ def pick_frames(pred, fps):
 
 
 def main():
+    gt_path = OUT / "ground_truth.csv"
+    if gt_path.exists() and pd.read_csv(gt_path).true_posture.notna().any():
+        raise SystemExit("ground_truth.csv already contains manual labels - refusing to overwrite it.")
     pred = pd.read_csv(OUT / "predictions.csv")
     cap = cv2.VideoCapture(VIDEO)
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -158,5 +162,51 @@ function download(){
 idx=Math.max(0,items.findIndex(i=>!labels[key(i)]));draw();
 </script></body></html>"""
 
+def build_missed_check():
+    """Second tool: for the same sampled frames, show ALL detector boxes and let a human count the
+    people who have NO box (taller than ~80 px, at least half visible). Saves missed_people.csv."""
+    pred = pd.read_csv(OUT / "predictions.csv")
+    frames = sorted(pd.read_csv(OUT / "ground_truth.csv").frame_number.unique())
+    cap = cv2.VideoCapture(VIDEO)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    pages = []
+    for f in frames:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+        ok, img = cap.read()
+        if not ok:
+            continue
+        for _, r in pred[pred.frame_number == f].iterrows():
+            cv2.rectangle(img, (int(r.x1), int(r.y1)), (int(r.x2), int(r.y2)), (0, 255, 0), 4)
+        small = cv2.resize(img, (1500, int(img.shape[0] * 1500 / img.shape[1])))
+        _, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 72])
+        pages.append(dict(frame=int(f), time=round(f / fps, 2), n=int((pred.frame_number == f).sum()),
+                          img="data:image/jpeg;base64," + base64.b64encode(jpg).decode()))
+    (OUT / "check_missed.html").write_text(HTML_MISSED.replace("__DATA__", json.dumps(pages)))
+    print(f"{len(pages)} frames written to outputs/check_missed.html")
+
+
+HTML_MISSED = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Missed-person check</title>
+<style>body{font-family:system-ui;margin:0;background:#1b1b1b;color:#eee}#top{padding:10px 14px;background:#000}
+img{max-width:100%;display:block}.key{background:#333;border:1px solid #666;border-radius:4px;padding:2px 8px}</style></head><body>
+<div id="top"><b id="info"></b> &nbsp; Green boxes = detected people. Count the people who are visible
+(taller than ~80 px, at least half visible) but have <b>NO box</b>. Press <span class="key">0</span> for none, or
+<span class="key">1</span>-<span class="key">9</span> for that many. <span class="key">&larr;</span> back.
+<button onclick="download()">Download missed_people.csv</button> <span id="count"></span></div>
+<img id="im"><script>
+const D=__DATA__;let ans=JSON.parse(localStorage.getItem("missed_check_v1")||"{}"),i=0;
+function show(){const p=D[i];document.getElementById("im").src=p.img;
+document.getElementById("info").textContent=`Frame ${i+1}/${D.length} | t=${p.time}s | boxes: ${p.n} | your answer: ${ans[p.frame]===undefined?"-":ans[p.frame]}`;
+document.getElementById("count").textContent=`answered ${Object.keys(ans).length}/${D.length}`}
+document.addEventListener("keydown",e=>{if(/^[0-9]$/.test(e.key)){ans[D[i].frame]=+e.key;localStorage.setItem("missed_check_v1",JSON.stringify(ans));if(i<D.length-1)i++;show()}
+else if(e.key==="ArrowLeft"){i=Math.max(0,i-1);show()}else if(e.key==="ArrowRight"){i=Math.min(D.length-1,i+1);show()}});
+function download(){let o="frame_number,timestamp,missed_people\n";D.forEach(p=>{o+=[p.frame,p.time,ans[p.frame]===undefined?"":ans[p.frame]].join(",")+"\n"});
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([o],{type:"text/csv"}));a.download="missed_people.csv";a.click()}
+i=Math.max(0,D.findIndex(p=>ans[p.frame]===undefined));show();
+</script></body></html>"""
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--missed" in sys.argv:
+        build_missed_check()
+    else:
+        main()

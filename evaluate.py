@@ -68,6 +68,21 @@ def main():
     y_true, y_pred = m.true_posture.tolist(), m.pred.tolist()
     n_unknown = int((m.pred == "Unknown").sum())
 
+    # ---- detection stage: people the detector did not box, counted by hand in check_missed.html ----
+    miss_path = Path(args.gt).with_name("missed_people.csv")
+    det_lines = []
+    if miss_path.exists():
+        mp = pd.read_csv(miss_path).dropna(subset=["missed_people"])
+        checked = set(mp.frame_number)
+        in_checked = gt[gt.frame_number.isin(checked)]
+        n_det = int(in_checked.true_posture.isin(CLASSES).sum())      # boxes that really were people
+        n_fp = int((in_checked.true_posture.str.upper() == "SKIP").sum())
+        n_miss = int(mp.missed_people.sum())
+        recall = n_det / (n_det + n_miss) if n_det + n_miss else float("nan")
+        det_lines = [f"Detection stage (hand-checked on {len(checked)} sampled frames):",
+                     f"  people detected: {n_det} | people the detector MISSED: {n_miss} | false boxes (not a person): {n_fp}",
+                     f"  detection recall: {recall:.3f}"]
+
     # ---- metrics (Unknown counts as a wrong answer, it is never a true label) ----
     acc = accuracy_score(y_true, y_pred)
     known = m[m.pred != "Unknown"]
@@ -82,7 +97,7 @@ def main():
     L.append(f"Manually labelled person-instances used: {len(lab)}  (requirement: >= 200)")
     L.append(f"  of which matched to a model prediction: {len(m)}")
     L.append(f"  missed detections (no prediction box with IoU>=0.5): {missed_boxes}")
-    L.append(f"  people you flagged as undetected (no box at all) in sampled frames: {int(frame_missed)}")
+    L += det_lines if det_lines else ["Detection stage: NOT measured (no missed_people.csv)."]
     L.append("")
     L.append("Instances per class (manual labels):")
     for c in CLASSES:
@@ -91,6 +106,9 @@ def main():
     L.append("")
     L.append(f"Unknown predictions: {n_unknown} of {len(m)} matched instances ({100 * n_unknown / max(len(m), 1):.1f}%)")
     L.append(f"Overall accuracy (Unknown counted as wrong): {acc:.3f}")
+    if miss_path.exists():
+        end2end = (np.array(y_true) == np.array(y_pred)).sum() / (len(y_true) + n_miss)
+        L.append(f"End-to-end accuracy (people the detector missed also counted as errors): {end2end:.3f}")
     L.append(f"Accuracy on instances where a posture was output: {acc_known:.3f}")
     L.append("")
     L.append(f"{'Class':<12}{'Precision':>10}{'Recall':>9}{'F1':>8}{'Support':>9}")
