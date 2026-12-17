@@ -104,7 +104,7 @@ Correct for camera angle (use limb-length ratios instead of image angles); tune 
 add tracking and temporal smoothing; use ground/seat context to separate sitting from squatting and lying; add more Squatting examples.
 
 ## 9. AI tools used
-Claude (Anthropic) via Claude Code was used to help write the code, choose the video and draft this report; the labelling and the
+ChatGPT (OpenAI) was used to understand and break down the assignment requirements. Claude (Anthropic) via Claude Code was used to help write the code, choose the video and draft this report; the labelling and the
 final review were done by me. Pretrained model: YOLOv8m-pose (Ultralytics), used only for person boxes and keypoints.
 
 Licence: MIT.
