@@ -1,0 +1,75 @@
+POSTURE EVALUATION (manual ground truth vs. model predictions)
+================================================================
+Rows in ground_truth.csv: 590 | not yet labelled: 0 | marked SKIP (not a person/bad box): 0
+Manually labelled person-instances used: 590  (requirement: >= 200)
+  of which matched to a model prediction: 590
+  missed detections (no prediction box with IoU>=0.5): 0
+  people you flagged as undetected (no box at all) in sampled frames: 0
+
+Instances per class (manual labels):
+  Standing     415
+  Sitting      52
+  Lying down   32
+  Bending      85
+  Squatting    6
+
+Unknown predictions: 19 of 590 matched instances (3.2%)
+Overall accuracy (Unknown counted as wrong): 0.817
+Accuracy on instances where a posture was output: 0.844
+
+Class        Precision   Recall      F1  Support
+Standing         0.920    0.945   0.932      415
+Sitting          0.450    0.519   0.482       52
+Lying down       1.000    0.219   0.359       32
+Bending          0.981    0.624   0.763       85
+Squatting        0.125    0.500   0.200        6
+
+Confusion matrix (rows = true label, columns = predicted):
+               Standing    Sitting Lying down    Bending  Squatting    Unknown
+Standing            392         10          0          0          0         13
+Sitting               6         27          0          0         17          2
+Lying down            0         23          7          0          1          1
+Bending              26          0          0         53          3          3
+Squatting             2          0          0          1          3          0
+
+Wrong predictions (108), by video time - useful for failure analysis:
+  t= 23.01s frame 1379 person 0: true Squatting, predicted Bending (conf 0.94)
+  t= 23.01s frame 1379 person 1: true Squatting, predicted Standing (conf 0.90)
+  t= 23.01s frame 1379 person 2: true Squatting, predicted Standing (conf 1.00)
+  t= 23.97s frame 1437 person 3: true Sitting, predicted Standing (conf 0.62)
+  t= 23.97s frame 1437 person 4: true Sitting, predicted Squatting (conf 0.74)
+  t= 23.97s frame 1437 person 1: true Sitting, predicted Squatting (conf 0.63)
+  t= 23.97s frame 1437 person 0: true Sitting, predicted Squatting (conf 0.87)
+  t= 24.01s frame 1439 person 4: true Sitting, predicted Standing (conf 0.61)
+  t= 24.01s frame 1439 person 3: true Sitting, predicted Squatting (conf 0.75)
+  t= 24.29s frame 1456 person 4: true Sitting, predicted Standing (conf 0.61)
+  t= 24.29s frame 1456 person 3: true Sitting, predicted Squatting (conf 0.73)
+  t= 24.29s frame 1456 person 2: true Sitting, predicted Squatting (conf 0.95)
+  t= 24.29s frame 1456 person 1: true Sitting, predicted Squatting (conf 0.95)
+  t= 24.69s frame 1480 person 4: true Sitting, predicted Standing (conf 0.56)
+  t= 24.69s frame 1480 person 1: true Sitting, predicted Squatting (conf 0.87)
+  t= 24.69s frame 1480 person 3: true Sitting, predicted Squatting (conf 0.91)
+  t= 24.97s frame 1497 person 4: true Sitting, predicted Squatting (conf 0.90)
+  t= 24.97s frame 1497 person 2: true Sitting, predicted Squatting (conf 0.82)
+  t= 24.99s frame 1498 person 2: true Sitting, predicted Squatting (conf 0.82)
+  t= 24.99s frame 1498 person 4: true Sitting, predicted Squatting (conf 0.89)
+  t= 25.09s frame 1504 person 4: true Sitting, predicted Squatting (conf 0.98)
+  t= 25.09s frame 1504 person 3: true Sitting, predicted Standing (conf 0.51)
+  t= 25.09s frame 1504 person 2: true Sitting, predicted Squatting (conf 0.82)
+  t= 25.49s frame 1528 person 4: true Sitting, predicted Unknown (conf 0.00)
+  t= 25.49s frame 1528 person 1: true Sitting, predicted Standing (conf 0.61)
+  t= 25.89s frame 1552 person 4: true Sitting, predicted Unknown (conf 0.00)
+  t= 25.98s frame 1557 person 3: true Sitting, predicted Squatting (conf 0.63)
+  t= 26.29s frame 1576 person 3: true Lying down, predicted Sitting (conf 0.67)
+  t= 26.29s frame 1576 person 2: true Lying down, predicted Sitting (conf 0.68)
+  t= 26.29s frame 1576 person 1: true Lying down, predicted Sitting (conf 0.82)
+  t= 26.29s frame 1576 person 0: true Lying down, predicted Sitting (conf 0.95)
+  t= 26.69s frame 1600 person 5: true Lying down, predicted Sitting (conf 0.59)
+  t= 26.69s frame 1600 person 4: true Lying down, predicted Sitting (conf 0.65)
+  t= 26.69s frame 1600 person 1: true Lying down, predicted Sitting (conf 0.95)
+  t= 26.69s frame 1600 person 0: true Lying down, predicted Sitting (conf 0.77)
+  t= 26.69s frame 1600 person 2: true Lying down, predicted Sitting (conf 0.87)
+  t= 26.98s frame 1617 person 2: true Lying down, predicted Sitting (conf 0.78)
+  t= 26.98s frame 1617 person 4: true Lying down, predicted Sitting (conf 0.62)
+  t= 26.98s frame 1617 person 1: true Lying down, predicted Sitting (conf 0.92)
+  t= 26.98s frame 1617 person 0: true Lying down, predicted Sitting (conf 0.65)

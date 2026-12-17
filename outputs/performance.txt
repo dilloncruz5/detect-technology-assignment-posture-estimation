@@ -1,0 +1,5 @@
+Hardware: Apple M5 | macOS-26.6-arm64-arm-64bit
+Device used for inference: mps
+Model: yolov8m-pose.pt (imgsz 1280)
+Input: 1920x1080 @ 59.94 fps, 3186 frames processed
+Total time: 264.0 s -> measured processing speed: 12.07 FPS (includes video decode, drawing and encoding)
