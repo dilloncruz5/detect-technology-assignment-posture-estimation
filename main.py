@@ -26,6 +26,8 @@ import pandas as pd
 from ultralytics import YOLO
 
 VIDEO_IN = Path("videos/input_video.mp4")
+if not VIDEO_IN.exists():  # the repo ships only the original download
+    VIDEO_IN = Path("videos/input_video_original.webm")
 OUT_DIR = Path("outputs")
 MODEL_NAME = "yolov8m-pose.pt"
 CONF_PERSON = 0.25      # minimum person-detection confidence
